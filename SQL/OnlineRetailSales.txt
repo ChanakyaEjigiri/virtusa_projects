@@ -1,0 +1,254 @@
+-- ONLINE RETAIL SALES ANALYSIS DATABASE PROJECT
+
+-- creating database
+CREATE DATABASE OnlineRetailDB;
+
+USE OnlineRetailDB;
+
+-- CREATING TABLES
+
+-- customers table
+CREATE TABLE Customers (
+    CustomerID INT PRIMARY KEY AUTO_INCREMENT,
+    CustomerName VARCHAR(150) NOT NULL,
+    City VARCHAR(100) NOT NULL
+);
+
+-- products table
+CREATE TABLE Products (
+    ProductID INT PRIMARY KEY AUTO_INCREMENT,
+    ProductName VARCHAR(150) NOT NULL,
+    Category VARCHAR(100) NOT NULL,
+    Price DECIMAL(10,2) NOT NULL
+);
+
+-- orders table
+CREATE TABLE Orders (
+    OrderID INT PRIMARY KEY AUTO_INCREMENT,
+    CustomerID INT NOT NULL,
+    OrderDate DATE NOT NULL,
+    FOREIGN KEY (CustomerID) REFERENCES Customers(CustomerID)
+);
+
+-- order items table
+CREATE TABLE Order_Items (
+    OrderItemID INT PRIMARY KEY AUTO_INCREMENT,
+    OrderID INT NOT NULL,
+    ProductID INT NOT NULL,
+    Quantity INT NOT NULL,
+    FOREIGN KEY (OrderID) REFERENCES Orders(OrderID),
+    FOREIGN KEY (ProductID) REFERENCES Products(ProductID)
+);
+
+  -
+-- INSERTING CUSTOMERS DATA
+  -
+
+INSERT INTO Customers (CustomerName, City) VALUES
+('chanakya ejigiri', 'Mumbai'),
+('Adithya ch', 'Delhi'),
+('Anil Kumar', 'Hyderabad'),
+('Aakash Reddy', 'Bangalore'),
+('devaratha', 'khansaar'),
+('harshavardhan', 'devarakota'),
+('Neha Singh', 'Chennai'),
+('Vikram Rao', 'Kolkata'),
+('Anjali Gupta', 'Jaipur'),
+('Rohit Jain', 'Surat');
+
+  -
+-- INSERTING PRODUCTS DATA
+  -
+
+INSERT INTO Products (ProductName, Category, Price) VALUES
+('Laptop', 'Electronics', 55000),
+('Mobile Phone', 'Electronics', 25000),
+('Headphones', 'Electronics', 2000),
+('Smart Watch', 'Accessories', 5000),
+('Shoes', 'Fashion', 3000),
+('Backpack', 'Fashion', 1500),
+('Office Chair', 'Furniture', 7000),
+('Desk Lamp', 'Furniture', 1200),
+('Tablet', 'Electronics', 18000),
+('Water Bottle', 'Accessories', 800);
+
+  -
+-- INSERTING ORDERS DATA
+  -
+
+INSERT INTO Orders (CustomerID, OrderDate) VALUES
+(1, '2026-01-10'),
+(2, '2026-01-12'),
+(3, '2026-02-05'),
+(1, '2026-02-18'),
+(4, '2026-03-02'),
+(5, '2026-03-15'),
+(6, '2026-03-25'),
+(2, '2026-04-01'),
+(7, '2026-04-05'),
+(8, '2026-04-10'),
+(9, '2026-04-18'),
+(10, '2026-05-01');
+
+  -
+-- INSERTING ORDER ITEMS DATA
+  -
+
+INSERT INTO Order_Items (OrderID, ProductID, Quantity) VALUES
+(1, 1, 1),
+(1, 3, 2),
+(2, 2, 1),
+(2, 5, 2),
+(3, 4, 1),
+(3, 6, 1),
+(4, 1, 1),
+(4, 5, 1),
+(5, 3, 3),
+(5, 8, 2),
+(6, 7, 1),
+(6, 10, 4),
+(7, 2, 1),
+(7, 9, 1),
+(8, 5, 2),
+(8, 4, 1),
+(9, 6, 2),
+(9, 10, 3),
+(10, 1, 1),
+(10, 3, 1),
+(11, 2, 1),
+(11, 8, 1),
+(12, 9, 2),
+(12, 4, 1);
+
+  -
+-- QUERY 1 : FINDING TOP-SELLING PRODUCTS
+  -
+
+SELECT 
+    p.ProductID,
+    p.ProductName,
+    p.Category,
+    SUM(oi.Quantity) AS TotalQuantitySold
+FROM Order_Items oi
+JOIN Products p ON oi.ProductID = p.ProductID
+GROUP BY p.ProductID, p.ProductName, p.Category
+ORDER BY TotalQuantitySold DESC;
+
+-- QUERY 2 : IDENTIFYING MOST VALUABLE CUSTOMERS
+
+SELECT 
+    c.CustomerID,
+    c.CustomerName,
+    c.City,
+    SUM(p.Price * oi.Quantity) AS TotalSpent
+FROM Customers c
+JOIN Orders o ON c.CustomerID = o.CustomerID
+JOIN Order_Items oi ON o.OrderID = oi.OrderID
+JOIN Products p ON oi.ProductID = p.ProductID
+GROUP BY c.CustomerID, c.CustomerName, c.City
+ORDER BY TotalSpent DESC;
+
+-- QUERY 3 : MONTHLY REVENUE CALCULATION
+
+SELECT 
+    DATE_FORMAT(o.OrderDate, '%Y-%m') AS Month,
+    SUM(p.Price * oi.Quantity) AS MonthlyRevenue
+FROM Orders o
+JOIN Order_Items oi ON o.OrderID = oi.OrderID
+JOIN Products p ON oi.ProductID = p.ProductID
+GROUP BY Month
+ORDER BY Month;
+
+-- QUERY 4 : CATEGORY-WISE SALES ANALYSIS
+
+SELECT 
+    p.Category,
+    SUM(p.Price * oi.Quantity) AS CategorySales
+FROM Products p
+JOIN Order_Items oi ON p.ProductID = oi.ProductID
+GROUP BY p.Category
+ORDER BY CategorySales DESC;
+
+-- QUERY 5 : DETECTING INACTIVE CUSTOMERS
+
+-- customers who never placed orders
+
+SELECT 
+    c.CustomerID,
+    c.CustomerName,
+    c.City
+FROM Customers c
+LEFT JOIN Orders o ON c.CustomerID = o.CustomerID
+WHERE o.OrderID IS NULL;
+
+  -
+-- QUERY 6 : HIGHEST REVENUE GENERATING PRODUCT
+  -
+
+SELECT 
+    p.ProductName,
+    SUM(p.Price * oi.Quantity) AS TotalRevenue
+FROM Products p
+JOIN Order_Items oi ON p.ProductID = oi.ProductID
+GROUP BY p.ProductName
+ORDER BY TotalRevenue DESC
+LIMIT 1;
+
+-- QUERY 7 : AVERAGE ORDER VALUE
+
+SELECT 
+    AVG(OrderTotal) AS AverageOrderValue
+FROM (
+    SELECT 
+        o.OrderID,
+        SUM(p.Price * oi.Quantity) AS OrderTotal
+    FROM Orders o
+    JOIN Order_Items oi ON o.OrderID = oi.OrderID
+    JOIN Products p ON oi.ProductID = p.ProductID
+    GROUP BY o.OrderID
+) AS OrderSummary;
+
+-- QUERY 8 : CITY-WISE SALES ANALYSIS
+
+SELECT 
+    c.City,
+    SUM(p.Price * oi.Quantity) AS TotalCityRevenue
+FROM Customers c
+JOIN Orders o ON c.CustomerID = o.CustomerID
+JOIN Order_Items oi ON o.OrderID = oi.OrderID
+JOIN Products p ON oi.ProductID = p.ProductID
+GROUP BY c.City
+ORDER BY TotalCityRevenue DESC;
+
+-- QUERY 9 : MOST ORDERED PRODUCT CATEGORY
+
+SELECT 
+    p.Category,
+    COUNT(oi.OrderItemID) AS TotalOrders
+FROM Products p
+JOIN Order_Items oi ON p.ProductID = oi.ProductID
+GROUP BY p.Category
+ORDER BY TotalOrders DESC;
+
+-- QUERY 10 : CUSTOMERS WITH MULTIPLE ORDERS
+
+SELECT 
+    c.CustomerID,
+    c.CustomerName,
+    COUNT(o.OrderID) AS NumberOfOrders
+FROM Customers c
+JOIN Orders o ON c.CustomerID = o.CustomerID
+GROUP BY c.CustomerID, c.CustomerName
+HAVING COUNT(o.OrderID) > 1
+ORDER BY NumberOfOrders DESC;
+
+-- CREATING INDEXES FOR PERFORMANCE OPTIMIZATION
+
+CREATE INDEX idx_customer
+ON Orders(CustomerID);
+
+CREATE INDEX idx_product
+ON Order_Items(ProductID);
+
+CREATE INDEX idx_order
+ON Order_Items(OrderID);
